@@ -23,6 +23,7 @@ public class PaymentService {
 
     private final PaymentRepository repository;
     private final ClientCountryLogger countryLogger;
+    private final PaymentNotificationService notificationService;
 
     @Transactional
     public Payment createPayment(PaymentCreateRequest request, String clientIp) {
@@ -41,6 +42,7 @@ public class PaymentService {
         Payment savedPayment = repository.save(payment);
 
         countryLogger.logCountry(clientIp);
+        notificationService.notifyIfNeeded(savedPayment);
 
         return repository.save(savedPayment);
     }
