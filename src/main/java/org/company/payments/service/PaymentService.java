@@ -17,7 +17,7 @@ public class PaymentService {
     private final PaymentRepository repository;
 
     @Transactional
-    public Payment createPayment(PaymentCreateRequest request) {
+    public Payment createPayment(PaymentCreateRequest request, String clientId) {
         Currency currency = Currency.valueOf(request.getCurrency().toUpperCase());
 
         Payment payment = new Payment();
