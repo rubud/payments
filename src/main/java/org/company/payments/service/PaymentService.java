@@ -1,5 +1,6 @@
 package org.company.payments.service;
 
+import jakarta.persistence.EntityNotFoundException;
 import org.company.payments.api.dto.PaymentCreateRequest;
 import org.company.payments.model.Currency;
 import org.company.payments.model.Payment;
@@ -31,5 +32,12 @@ public class PaymentService {
         Payment savedPayment = repository.save(payment);
         return repository.save(savedPayment);
     }
+
+    @Transactional(readOnly = true)
+    public Payment getById(Long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Payment not found"));
+    }
+
 }
 
