@@ -1,5 +1,8 @@
 package org.company.payments.api;
 
+import java.math.BigDecimal;
+import java.util.List;
+
 import org.company.payments.api.dto.PaymentCreateRequest;
 import org.company.payments.api.dto.PaymentCreateResponse;
 import org.company.payments.api.dto.PaymentDetailsResponse;
@@ -25,12 +28,14 @@ public class PaymentController {
                                         HttpServletRequest httpRequest) {
         String ip = extractClientIp(httpRequest);
         Payment payment = service.createPayment(request, ip);
+
         return new PaymentCreateResponse(payment.getId());
     }
 
     @GetMapping("/{id}")
     public PaymentDetailsResponse getById(@PathVariable(name = "id") Long id) {
         Payment payment = service.getById(id);
+
         return new PaymentDetailsResponse(
                 payment.getId(),
                 payment.isCancelled(),
@@ -40,11 +45,21 @@ public class PaymentController {
         );
     }
 
+    @GetMapping
+    public PaymentIdListResponse listActivePayments(@RequestParam(name = "minAmount", required = false) BigDecimal minAmount,
+                                                    @RequestParam(name = "maxAmount", required = false) BigDecimal maxAmount) {
+        List<Payment> payments = service.findActivePayments(minAmount, maxAmount);
+        List<Long> ids = payments.stream().map(Payment::getId).toList();
+
+        return new PaymentIdListResponse(ids);
+    }
+
     private String extractClientIp(HttpServletRequest request) {
         String xf = request.getHeader("X-Forwarded-For");
         if (xf != null && !xf.isBlank()) {
             return xf.split(",")[0].trim();
         }
+
         return request.getRemoteAddr();
     }
 }

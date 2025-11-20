@@ -9,7 +9,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -37,6 +39,21 @@ public class PaymentService {
     public Payment getById(Long id) {
         return repository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Payment not found"));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Payment> findActivePayments(BigDecimal minAmount, BigDecimal maxAmount) {
+        if (minAmount == null && maxAmount == null) {
+            return repository.findByCancelledFalse();
+        }
+        if (minAmount == null) {
+            minAmount = BigDecimal.ZERO;
+        }
+        if (maxAmount == null) {
+            maxAmount = new BigDecimal("999999999999");
+        }
+
+        return repository.findByCancelledFalseAndAmountBetween(minAmount, maxAmount);
     }
 
 }
