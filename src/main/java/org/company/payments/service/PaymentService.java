@@ -22,9 +22,10 @@ import java.util.List;
 public class PaymentService {
 
     private final PaymentRepository repository;
+    private final ClientCountryLogger countryLogger;
 
     @Transactional
-    public Payment createPayment(PaymentCreateRequest request, String clientId) {
+    public Payment createPayment(PaymentCreateRequest request, String clientIp) {
         Currency currency = Currency.valueOf(request.getCurrency().toUpperCase());
 
         Payment payment = new Payment();
@@ -38,6 +39,9 @@ public class PaymentService {
         applyTypeSpecificValidationAndFields(request, payment);
 
         Payment savedPayment = repository.save(payment);
+
+        countryLogger.logCountry(clientIp);
+
         return repository.save(savedPayment);
     }
 
