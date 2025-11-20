@@ -4,6 +4,7 @@ import jakarta.persistence.EntityNotFoundException;
 import org.company.payments.api.dto.PaymentCreateRequest;
 import org.company.payments.model.Currency;
 import org.company.payments.model.Payment;
+import org.company.payments.model.PaymentType;
 import org.company.payments.repository.PaymentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -31,6 +32,8 @@ public class PaymentService {
         payment.setType(request.getType());
         payment.setCreatedAt(LocalDateTime.now());
 
+        applyTypeSpecificValidationAndFields(request, payment);
+
         Payment savedPayment = repository.save(payment);
         return repository.save(savedPayment);
     }
@@ -54,6 +57,36 @@ public class PaymentService {
         }
 
         return repository.findByCancelledFalseAndAmountBetween(minAmount, maxAmount);
+    }
+
+    private void applyTypeSpecificValidationAndFields(PaymentCreateRequest request, Payment payment) {
+        PaymentType type = request.getType();
+        Currency currency = Currency.valueOf(request.getCurrency().toUpperCase());
+
+        switch (type) {
+            case TYPE1 -> {
+                if (currency != Currency.EUR) {
+                    throw new IllegalArgumentException("TYPE1 is only applicable for EUR payments");
+                }
+                if (request.getDetails() == null || request.getDetails().isBlank()) {
+                    throw new IllegalArgumentException("details are mandatory for TYPE1");
+                }
+                payment.setDetails(request.getDetails());
+            }
+            case TYPE2 -> {
+                if (currency != Currency.USD) {
+                    throw new IllegalArgumentException("TYPE2 is only applicable for USD payments");
+                }
+                payment.setDetails(request.getDetails());
+            }
+            case TYPE3 -> {
+                if (request.getCreditorBic() == null || request.getCreditorBic().isBlank()) {
+                    throw new IllegalArgumentException("creditorBic is mandatory for TYPE3");
+                }
+                payment.setCreditorBic(request.getCreditorBic());
+            }
+            default -> throw new IllegalArgumentException("Unsupported payment type");
+        }
     }
 
 }
