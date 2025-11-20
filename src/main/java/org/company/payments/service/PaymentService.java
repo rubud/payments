@@ -11,6 +11,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -58,6 +61,46 @@ public class PaymentService {
 
         return repository.findByCancelledFalseAndAmountBetween(minAmount, maxAmount);
     }
+
+    @Transactional
+    public Payment cancelPayment(Long id) {
+        Payment payment = repository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Payment is not found"));
+
+        if (payment.isCancelled()) {
+            throw new IllegalStateException("Payment has already been cancelled");
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        LocalDate createdDate = payment.getCreatedAt().toLocalDate();
+
+        if (!LocalDate.now().isEqual(createdDate)) {
+            throw new IllegalStateException("Payment can be cancelled only on creation day");
+        }
+
+        long hoursInSystem = Duration.between(payment.getCreatedAt(), now).toHours();
+        if (hoursInSystem < 0) {
+            hoursInSystem = 0;
+        }
+
+        BigDecimal k = switch (payment.getType()) {
+            case TYPE1 -> BigDecimal.valueOf(0.05);
+            case TYPE2 -> BigDecimal.valueOf(0.10);
+            case TYPE3 -> BigDecimal.valueOf(0.15);
+        };
+
+        BigDecimal cancellationFee = payment.getAmount()
+                .multiply(k)
+                .multiply(BigDecimal.valueOf(hoursInSystem))
+                .setScale(2, RoundingMode.HALF_UP);
+
+        payment.setCancellationFee(cancellationFee);
+        payment.setCancelled(true);
+        payment.setCancelledAt(now);
+
+        return repository.save(payment);
+    }
+
 
     private void applyTypeSpecificValidationAndFields(PaymentCreateRequest request, Payment payment) {
         PaymentType type = request.getType();

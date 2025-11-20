@@ -54,6 +54,18 @@ public class PaymentController {
         return new PaymentIdListResponse(ids);
     }
 
+    @PostMapping("/{id}/cancel")
+    public PaymentDetailsResponse cancel(@PathVariable(name = "id") Long id) {
+        Payment payment = service.cancelPayment(id);
+        return new PaymentDetailsResponse(
+                payment.getId(),
+                payment.isCancelled(),
+                payment.getCancellationFee(),
+                payment.getNotificationSuccessful(),
+                payment.getNotificationError()
+        );
+    }
+
     private String extractClientIp(HttpServletRequest request) {
         String xf = request.getHeader("X-Forwarded-For");
         if (xf != null && !xf.isBlank()) {
